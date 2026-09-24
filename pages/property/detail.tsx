@@ -1,5 +1,5 @@
 import React, { ChangeEvent, useEffect, useState } from 'react';
-import { Box, Button, Checkbox, Stack, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import useDeviceDetect from '../../libs/hooks/useDeviceDetect';
 import withLayoutFull from '../../libs/components/layout/LayoutFull';
 import { NextPage } from 'next';
@@ -11,7 +11,7 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import WestIcon from '@mui/icons-material/West';
 import EastIcon from '@mui/icons-material/East';
-
+import { useMutation, useQuery, useReactiveVar } from '@apollo/client';
 import { useRouter } from 'next/router';
 import { Property } from '../../libs/types/property/property';
 import moment from 'moment';
@@ -30,10 +30,8 @@ import 'swiper/css/pagination';
 import { GET_COMMENTS, GET_PROPERTIES, GET_PROPERTY } from '../../apollo/user/query';
 import { T } from '../../libs/types/common';
 import { Direction, Message } from '../../libs/enums/common.enum';
-import { sweetErrorHandling, sweetMixinErrorAlert, sweetTopSmallSuccessAlert } from '../../libs/sweetAlert';
-import { useMutation, useQuery, useReactiveVar } from '@apollo/client';
 import { CREATE_COMMENT, LIKE_TARGET_PROPERTY } from '../../apollo/user/mutation';
-
+import { sweetErrorHandling, sweetMixinErrorAlert, sweetTopSmallSuccessAlert } from '../../libs/sweetAlert';
 
 SwiperCore.use([Autoplay, Navigation, Pagination]);
 
@@ -94,8 +92,8 @@ const PropertyDetail: NextPage = ({ initialComment, ...props }: any) => {
 				sort: 'createdAt',
 				direction: Direction.DESC,
 				search: {
-	locationList: property?.propertyLocation ? [property?.propertyLocation] : [],
-},
+					locationList: property?.propertyLocation ? [property?.propertyLocation] : [],
+				},
 			},
 		},
 		skip: !propertyId && !property,
@@ -176,23 +174,32 @@ const PropertyDetail: NextPage = ({ initialComment, ...props }: any) => {
 			sweetMixinErrorAlert(err.message).then();
 		}
 	};
+
 	const commentPaginationChangeHandler = async (event: ChangeEvent<unknown>, value: number) => {
 		commentInquiry.page = value;
 		setCommentInquiry({ ...commentInquiry });
 	};
 
-    const createCommentHandler = async () => {
-	try {
-		if (!user._id) throw new Error(Message.NOT_AUTHENTICATED);
-		await createComment({ variables: { input: insertCommentData } });
+	const createCommentHandler = async () => {
+		try {
+			if (!user._id) throw new Error(Message.NOT_AUTHENTICATED);
+			await createComment({ variables: { input: insertCommentData } });
 
-		setInsertCommentData({ ...insertCommentData, commentContent: '' });
+			setInsertCommentData({ ...insertCommentData, commentContent: '' });
 
-		await getCommentsRefetch({ input: commentInquiry });
-	} catch (err: any) {
-		await sweetErrorHandling(err);
+			await getCommentsRefetch({ input: commentInquiry });
+		} catch (err: any) {
+			await sweetErrorHandling(err);
+		}
+	};
+
+	if (getPropertyLoading) {
+		return (
+			<Stack sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', height: '1080px' }}>
+				<CircularProgress size={'4rem'} />
+			</Stack>
+		);
 	}
-};
 
 	if (device === 'mobile') {
 		return <div>PROPERTY DETAIL PAGE</div>;
@@ -503,11 +510,11 @@ const PropertyDetail: NextPage = ({ initialComment, ...props }: any) => {
 										value={insertCommentData.commentContent}
 									></textarea>
 									<Box className={'submit-btn'} component={'div'}>
-										 <Button
-	className={'submit-review'}
-	disabled={insertCommentData.commentContent === '' || user?._id === ''}
-	onClick={createCommentHandler}
->
+										<Button
+											className={'submit-review'}
+											disabled={insertCommentData.commentContent === '' || user?._id === ''}
+											onClick={createCommentHandler}
+										>
 											<Typography className={'title'}>Submit Review</Typography>
 											<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 17 17" fill="none">
 												<g clipPath="url(#clip0_6975_3642)">
@@ -656,5 +663,3 @@ PropertyDetail.defaultProps = {
 };
 
 export default withLayoutFull(PropertyDetail);
-
-
