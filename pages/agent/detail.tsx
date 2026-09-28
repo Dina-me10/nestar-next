@@ -184,6 +184,7 @@ const AgentDetail: NextPage = ({ initialInput, initialComment, ...props }: any) 
 			sweetMixinErrorAlert(err.message).then();
 		}
 	};
+		
 
 	if (device === 'mobile') {
 		return <div>AGENT DETAIL PAGE MOBILE</div>;
